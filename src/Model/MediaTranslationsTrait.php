@@ -12,9 +12,14 @@ use Doctrine\ORM\Mapping as ORM;
 trait MediaTranslationsTrait
 {
     /**
+     * EAGER: the website reads the translations of every rendered image (translated file name), so
+     * Doctrine loads them for all media of a result in one batched query instead of one per media.
+     * Keep the collection unindexed (no `indexBy`), otherwise Doctrine loads it per media again.
+     * Doctrine refuses `JOIN … WITH` conditions on EAGER associations.
+     *
      * @var Collection<int, MediaTranslations>
      */
-    #[ORM\OneToMany(targetEntity: MediaTranslations::class, mappedBy: 'media', cascade: ['persist', 'remove'])]
+    #[ORM\OneToMany(targetEntity: MediaTranslations::class, mappedBy: 'media', cascade: ['persist', 'remove'], fetch: 'EAGER')]
     private Collection $mediaTranslations;
 
     private function initMediaTranslations(): void

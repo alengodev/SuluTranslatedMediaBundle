@@ -182,6 +182,11 @@ Local storage is not affected by this setting (Sulu streams local files itself).
 | `Model\MediaTranslationsAwareInterface` + `MediaTranslationsTrait` | Per-locale rows: dedicated `seoFilename` + flexible `additionalData` |
 | `Model\AdditionalDataAwareInterface` + `AdditionalDataTrait` | Flexible `additionalData` JSON — unlocalized on `Media`, localized on `MediaTranslations` |
 
+`mediaTranslations` is mapped `fetch: 'EAGER'`: Doctrine loads the translations of all media of a result in one batched query instead of one query per media (every rendered image reads its translated file name). Two consequences for your own queries:
+
+- Doctrine refuses `JOIN m.mediaTranslations t WITH …` on an EAGER association. Join the entity instead (`JOIN Alengo\SuluTranslatedMediaBundle\Entity\MediaTranslations t WITH t.media = m AND …`).
+- Keep the collection unindexed (no `indexBy`) when extending the mapping, otherwise Doctrine loads it per media again.
+
 ## Commands
 
 ### `alengo:translated-media:format-cache:warm`
