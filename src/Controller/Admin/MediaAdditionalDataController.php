@@ -19,6 +19,7 @@ use Sulu\Component\Security\SecuredControllerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -51,10 +52,19 @@ class MediaAdditionalDataController implements SecuredControllerInterface
 
     public function putAction(Request $request, int $id): Response
     {
+        // A translation row is written for this locale: it must be one (the column is NOT NULL), not any string.
         $locale = $request->query->get('locale');
+        if (!\is_string($locale) || 1 !== \preg_match('/\A[a-z]{2}(?:[_-][a-zA-Z]{2})?\z/', $locale)) {
+            throw new BadRequestHttpException('The "locale" query parameter is required.');
+        }
         $entity = $this->findMediaOrFail($id, $locale, PermissionTypes::EDIT);
 
-        $this->mapDataToEntity($request->toArray(), $entity, $locale);
+        $data = $request->toArray();
+        if (\is_string($data['seoFilename'] ?? null) && \mb_strlen($data['seoFilename']) > 255) {
+            throw new BadRequestHttpException('"seoFilename" is limited to 255 characters.');
+        }
+
+        $this->mapDataToEntity($data, $entity, $locale);
         $this->entityManager->flush();
 
         $this->cacheManager?->invalidateReference('media', (string) $id);
